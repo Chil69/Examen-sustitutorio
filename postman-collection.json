@@ -1,0 +1,403 @@
+{
+	"info": {
+		"name": "Examen Sustitutorio - Matricula de Alumno",
+		"_postman_id": "b7c8e9d0-1234-5678-9abc-def012345678",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{ "key": "keycloak_url", "value": "http://localhost:8090" },
+		{ "key": "realm", "value": "spring-realm" },
+		{ "key": "client_id", "value": "spring-client" },
+		{ "key": "client_secret", "value": "spring-client-secret" },
+		{ "key": "curso_alumno_url", "value": "http://localhost:8081" },
+		{ "key": "matricula_url", "value": "http://localhost:8082" },
+		{ "key": "access_token", "value": "" }
+	],
+	"item": [
+		{
+			"name": "00 - Autenticacion Keycloak",
+			"item": [
+				{
+					"name": "Login usuario (obtener token)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"var json = pm.response.json();",
+									"pm.collectionVariables.set('access_token', json.access_token);",
+									"pm.test('Token recibido', function(){ pm.expect(json.access_token).to.be.a('string'); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+						],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{ "key": "grant_type", "value": "password" },
+								{ "key": "client_id", "value": "{{client_id}}" },
+								{ "key": "client_secret", "value": "{{client_secret}}" },
+								{ "key": "username", "value": "usuario" },
+								{ "key": "password", "value": "123456" }
+							]
+						},
+						"url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token"
+					}
+				},
+				{
+					"name": "Login nuevousuario",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"var json = pm.response.json();",
+									"pm.collectionVariables.set('access_token', json.access_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }
+						],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{ "key": "grant_type", "value": "password" },
+								{ "key": "client_id", "value": "{{client_id}}" },
+								{ "key": "client_secret", "value": "{{client_secret}}" },
+								{ "key": "username", "value": "nuevousuario" },
+								{ "key": "password", "value": "123abc" }
+							]
+						},
+						"url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token"
+					}
+				}
+			]
+		},
+		{
+			"name": "01 - ms-curso-alumno : Alumnos",
+			"item": [
+				{
+					"name": "Listar alumnos",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{curso_alumno_url}}/api/v1/alumnos"
+					}
+				},
+				{
+					"name": "Obtener alumno por id",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{curso_alumno_url}}/api/v1/alumnos/1"
+					}
+				},
+				{
+					"name": "Crear alumno (con perfil)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigo\": \"U202501\",\n  \"nombres\": \"Luis Alberto\",\n  \"apellidos\": \"Garcia Perez\",\n  \"email\": \"lgarcia@universidad.edu\",\n  \"perfil\": {\n    \"direccion\": \"Av. Arequipa 1234, Lima\",\n    \"telefono\": \"+51987654321\",\n    \"fechaNacimiento\": \"2001-03-15\",\n    \"carrera\": \"Ingenieria de Sistemas\"\n  }\n}"
+						},
+						"url": "{{curso_alumno_url}}/api/v1/alumnos"
+					}
+				},
+				{
+					"name": "Actualizar alumno",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigo\": \"U202501\",\n  \"nombres\": \"Luis Alberto\",\n  \"apellidos\": \"Garcia Torres\",\n  \"email\": \"lgarcia@universidad.edu\",\n  \"perfil\": {\n    \"direccion\": \"Av. Javier Prado 5000\",\n    \"telefono\": \"+51999888777\",\n    \"fechaNacimiento\": \"2001-03-15\",\n    \"carrera\": \"Ingenieria de Sistemas\"\n  }\n}"
+						},
+						"url": "{{curso_alumno_url}}/api/v1/alumnos/1"
+					}
+				},
+				{
+					"name": "Eliminar alumno",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{curso_alumno_url}}/api/v1/alumnos/1"
+					}
+				}
+			]
+		},
+		{
+			"name": "02 - ms-curso-alumno : Cursos",
+			"item": [
+				{
+					"name": "Listar cursos",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{curso_alumno_url}}/api/v1/cursos"
+					}
+				},
+				{
+					"name": "Obtener curso",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{curso_alumno_url}}/api/v1/cursos/1"
+					}
+				},
+				{
+					"name": "Crear curso (con categorias)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigo\": \"CUR-001\",\n  \"nombre\": \"Servicios Web\",\n  \"creditos\": 4,\n  \"descripcion\": \"Curso de servicios web y microservicios\",\n  \"categoriaIds\": [1, 2]\n}"
+						},
+						"url": "{{curso_alumno_url}}/api/v1/cursos"
+					}
+				},
+				{
+					"name": "Actualizar curso",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigo\": \"CUR-001\",\n  \"nombre\": \"Servicios Web Avanzado\",\n  \"creditos\": 5,\n  \"descripcion\": \"Actualizado\",\n  \"categoriaIds\": [1]\n}"
+						},
+						"url": "{{curso_alumno_url}}/api/v1/cursos/1"
+					}
+				},
+				{
+					"name": "Eliminar curso",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{curso_alumno_url}}/api/v1/cursos/1"
+					}
+				}
+			]
+		},
+		{
+			"name": "03 - ms-curso-alumno : Categorias",
+			"item": [
+				{
+					"name": "Listar categorias",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{curso_alumno_url}}/api/v1/categorias"
+					}
+				},
+				{
+					"name": "Crear categoria",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nombre\": \"Programacion\",\n  \"descripcion\": \"Cursos de programacion\"\n}"
+						},
+						"url": "{{curso_alumno_url}}/api/v1/categorias"
+					}
+				},
+				{
+					"name": "Obtener categoria",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{curso_alumno_url}}/api/v1/categorias/1"
+					}
+				},
+				{
+					"name": "Actualizar categoria",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nombre\": \"Programacion Backend\",\n  \"descripcion\": \"actualizada\"\n}"
+						},
+						"url": "{{curso_alumno_url}}/api/v1/categorias/1"
+					}
+				},
+				{
+					"name": "Eliminar categoria",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{curso_alumno_url}}/api/v1/categorias/1"
+					}
+				}
+			]
+		},
+		{
+			"name": "04 - ms-matricula : Descuentos",
+			"item": [
+				{
+					"name": "Listar descuentos",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{matricula_url}}/api/v1/descuentos"
+					}
+				},
+				{
+					"name": "Crear descuento",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigo\": \"DESC-TERCIO\",\n  \"nombre\": \"Tercio superior\",\n  \"porcentaje\": 20.00,\n  \"descripcion\": \"Descuento para alumnos del tercio superior\"\n}"
+						},
+						"url": "{{matricula_url}}/api/v1/descuentos"
+					}
+				},
+				{
+					"name": "Obtener descuento",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{matricula_url}}/api/v1/descuentos/1"
+					}
+				},
+				{
+					"name": "Actualizar descuento",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigo\": \"DESC-TERCIO\",\n  \"nombre\": \"Tercio superior\",\n  \"porcentaje\": 25.00,\n  \"descripcion\": \"actualizado\"\n}"
+						},
+						"url": "{{matricula_url}}/api/v1/descuentos/1"
+					}
+				},
+				{
+					"name": "Eliminar descuento",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{matricula_url}}/api/v1/descuentos/1"
+					}
+				}
+			]
+		},
+		{
+			"name": "05 - ms-matricula : Matriculas (Feign)",
+			"item": [
+				{
+					"name": "Listar matriculas",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{matricula_url}}/api/v1/matriculas"
+					}
+				},
+				{
+					"name": "Obtener matricula (enriquece via Feign)",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{matricula_url}}/api/v1/matriculas/1"
+					}
+				},
+				{
+					"name": "Crear matricula (valida alumno y cursos via Feign)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigoMatricula\": \"MAT-2025-001\",\n  \"idAlumno\": 1,\n  \"fecha\": \"2025-04-23\",\n  \"ciclo\": \"2025-I\",\n  \"estado\": \"REGISTRADA\",\n  \"cursoIds\": [1],\n  \"descuentoIds\": [1],\n  \"comprobante\": {\n    \"numero\": \"B001-000123\",\n    \"monto\": 1500.00,\n    \"metodoPago\": \"TARJETA\",\n    \"observacion\": \"Pago regular\"\n  }\n}"
+						},
+						"url": "{{matricula_url}}/api/v1/matriculas"
+					}
+				},
+				{
+					"name": "Actualizar matricula",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Authorization", "value": "Bearer {{access_token}}" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"codigoMatricula\": \"MAT-2025-001\",\n  \"idAlumno\": 1,\n  \"ciclo\": \"2025-I\",\n  \"estado\": \"CONFIRMADA\",\n  \"cursoIds\": [1],\n  \"descuentoIds\": [1],\n  \"comprobante\": {\n    \"numero\": \"B001-000123\",\n    \"monto\": 1200.00,\n    \"metodoPago\": \"YAPE\",\n    \"observacion\": \"pago con descuento\"\n  }\n}"
+						},
+						"url": "{{matricula_url}}/api/v1/matriculas/1"
+					}
+				},
+				{
+					"name": "Eliminar matricula",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+						"url": "{{matricula_url}}/api/v1/matriculas/1"
+					}
+				}
+			]
+		},
+		{
+			"name": "06 - Pruebas de seguridad",
+			"item": [
+				{
+					"name": "Sin token (401)",
+					"request": {
+						"method": "GET",
+						"url": "{{matricula_url}}/api/v1/matriculas"
+					}
+				},
+				{
+					"name": "Token invalido (401)",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Authorization", "value": "Bearer token-invalido-xxx" }],
+						"url": "{{curso_alumno_url}}/api/v1/alumnos"
+					}
+				}
+			]
+		}
+	]
+}
